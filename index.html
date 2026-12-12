@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="roadbook">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Turbo Tracker</title>
+
+  <!-- Fonts for the three styles (needs internet; falls back to system fonts without it) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600&family=Barlow+Condensed:wght@500;700&family=Barlow:wght@400;600&family=Bitter:wght@500;700&family=Chivo+Mono:wght@400;600&family=Chivo:wght@400;600&display=swap">
+
+  <!-- Leaflet draws the map (needs internet; the app works without it) -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/themes.css">
+</head>
+<body>
+  <header class="masthead">
+    <h1>Turbo Tracker</h1>
+    <label class="theme-picker">
+      Style
+      <select id="theme-select">
+        <option value="roadbook">Road book</option>
+        <option value="computer">Cycle computer</option>
+        <option value="enamel">Enamel badge</option>
+      </select>
+    </label>
+  </header>
+
+  <main>
+    <!-- Route: name, progress, load a GPX -->
+    <section class="route-bar panel">
+      <div class="route-info">
+        <h2 id="route-name">No route loaded</h2>
+        <p id="route-progress">Load a GPX file to ride a real route, or just ride on a flat road.</p>
+      </div>
+      <div class="route-actions">
+        <label class="button" id="gpx-label">
+          Load GPX
+          <input type="file" id="gpx-input" accept=".gpx,application/gpx+xml" hidden>
+        </label>
+        <button id="restart-route-btn" class="quiet" hidden>Ride from the start</button>
+      </div>
+    </section>
+
+    <!-- Elevation profile: the centrepiece -->
+    <section class="profile panel">
+      <canvas id="profile-canvas" aria-label="Elevation profile of the route with your position"></canvas>
+    </section>
+
+    <!-- Live numbers -->
+    <section class="stats panel" aria-live="off">
+      <div class="stats-row major-row">
+      <div class="stat major" title="The speed you'd be doing on a real road at this power">
+        <span class="label">Road speed</span>
+        <span class="value"><span id="road-speed">0.0</span><small>km/h</small></span>
+      </div>
+      <div class="stat major" title="Estimated from wheel speed using the trainer's power curve">
+        <span class="label">Power</span>
+        <span class="value"><span id="power">0</span><small>W</small></span>
+      </div>
+      <div class="stat major" title="Equivalent distance on a real road">
+        <span class="label">Road distance</span>
+        <span class="value"><span id="road-dist">0.00</span><small>km</small></span>
+      </div>
+      <div class="stat major">
+        <span class="label">Time</span>
+        <span class="value"><span id="time">0:00:00</span></span>
+      </div>
+      </div>
+      <div class="stats-row minor-row">
+
+      <div class="stat minor"><span class="label">Gradient</span><span class="value"><span id="gradient">0.0</span><small>%</small></span></div>
+      <div class="stat minor"><span class="label">Climbed</span><span class="value"><span id="climbed">0</span><small>m</small></span></div>
+      <div class="stat minor"><span class="label">Wheel speed</span><span class="value"><span id="wheel-speed">0.0</span><small>km/h</small></span></div>
+      <div class="stat minor"><span class="label">Wheel distance</span><span class="value"><span id="wheel-dist">0.00</span><small>km</small></span></div>
+      <div class="stat minor"><span class="label">Average power</span><span class="value"><span id="avg-power">0</span><small>W</small></span></div>
+      </div>
+    </section>
+
+    <div class="lower">
+      <section class="map panel">
+        <div id="map"></div>
+      </section>
+
+      <aside class="controls panel">
+        <h2>Ride</h2>
+        <div class="ride-buttons">
+          <button id="start-btn" class="primary">Start ride</button>
+          <button id="pause-btn" hidden>Pause</button>
+          <button id="finish-btn" hidden>Finish ride</button>
+        </div>
+        <p id="ride-status" class="status">Ready.</p>
+
+        <fieldset class="sensor">
+          <legend>Sensor</legend>
+          <label><input type="radio" name="sensor" value="mock" checked> Mock (for testing)</label>
+          <label><input type="radio" name="sensor" value="bluetooth"> Bluetooth</label>
+
+          <div id="mock-controls" class="mock">
+            <label for="mock-speed">Wheel speed: <output id="mock-speed-out">25</output> km/h</label>
+            <input type="range" id="mock-speed" min="0" max="50" step="1" value="25">
+            <label for="mock-scale">Time
+              <select id="mock-scale">
+                <option value="1">Real time</option>
+                <option value="10">10× faster</option>
+                <option value="60">60× faster</option>
+              </select>
+            </label>
+          </div>
+        </fieldset>
+
+        <details class="settings">
+          <summary>Rider and bike settings</summary>
+          <label>Wheel circumference (m) <input type="number" id="set-circ" step="0.001" min="1.5" max="2.5"></label>
+          <label>Rider + bike weight (kg) <input type="number" id="set-mass" step="1" min="30" max="200"></label>
+          <label>Drag area, CdA (m²) <input type="number" id="set-cda" step="0.01" min="0.15" max="0.7"></label>
+          <label>Rolling resistance, Crr <input type="number" id="set-crr" step="0.0005" min="0.002" max="0.02"></label>
+          <p class="hint">700×28c ≈ 2.136 m. CdA ≈ 0.32 on the hoods, 0.28 in the drops.</p>
+        </details>
+
+        <section class="history">
+          <h2>Past rides</h2>
+          <button id="csv-btn" class="quiet" hidden>Download last ride (CSV)</button>
+          <ol id="history-list"></ol>
+          <p id="history-empty" class="hint">Finished rides will appear here.</p>
+        </section>
+      </aside>
+    </div>
+  </main>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

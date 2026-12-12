@@ -1,0 +1,133 @@
+/* base.css: layout and components. All colours and fonts come from variables
+   set in themes.css, so a new style only needs a new block of variables there. */
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; } /* otherwise button styles below would un-hide things */
+
+body {
+  margin: 0;
+  padding: 0 clamp(0.75rem, 2.5vw, 2rem) 2rem;
+  background: var(--bg);
+  color: var(--page-ink);
+  font-family: var(--font-body);
+  font-size: 1rem;
+  line-height: 1.45;
+}
+
+h1, h2 { font-family: var(--font-display); font-weight: var(--display-weight); margin: 0; }
+h2 { font-size: 1.15rem; }
+
+main { display: grid; gap: var(--gap); max-width: 1280px; margin: 0 auto; }
+
+/* Header */
+.masthead {
+  max-width: 1280px;
+  margin: 0 auto var(--gap);
+  padding: 1rem 0 0.75rem;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  border-bottom: var(--masthead-rule);
+  box-shadow: var(--masthead-shadow, none);
+}
+.masthead h1 { font-size: clamp(1.6rem, 4vw, 2.4rem); letter-spacing: var(--display-tracking); }
+.theme-picker { font-size: 0.9rem; display: flex; gap: 0.5rem; align-items: center; }
+
+/* Panels */
+.panel {
+  background: var(--surface);
+  color: var(--ink);
+  border: var(--panel-border);
+  border-radius: var(--radius);
+  box-shadow: var(--panel-shadow);
+  padding: 1rem;
+}
+
+/* Route bar */
+.route-bar { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
+.route-info h2 { font-size: 1.35rem; }
+.route-info p { margin: 0.15rem 0 0; color: var(--muted); }
+.route-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+
+/* Profile */
+.profile { padding: 0.5rem; }
+#profile-canvas { display: block; width: 100%; height: clamp(140px, 24vw, 240px); }
+
+/* Stats */
+.stats { display: grid; gap: 0.9rem; }
+.stats-row { display: grid; gap: 0.75rem 1.5rem; }
+.major-row { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.minor-row { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); border-top: var(--divider); padding-top: 0.75rem; }
+.stat { display: flex; flex-direction: column; min-width: 0; }
+.stat .label { font-size: 0.85rem; color: var(--muted); }
+.stat .value {
+  font-family: var(--font-numbers);
+  font-weight: var(--numbers-weight);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.05;
+  white-space: nowrap;
+}
+.stat .value small { font-size: 0.45em; margin-left: 0.25em; color: var(--muted); font-family: var(--font-body); font-weight: 400; }
+.stat.major .value { font-size: clamp(2rem, 5.5vw, 3.6rem); }
+.stat.minor .value { font-size: clamp(1.2rem, 2.6vw, 1.6rem); }
+@media (max-width: 640px) { .major-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Lower half: map + controls */
+.lower { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(280px, 1fr); gap: var(--gap); }
+@media (max-width: 860px) {
+  .lower { grid-template-columns: 1fr; }
+  .controls { order: -1; } /* on a phone, ride buttons come before the map */
+}
+
+.map { padding: 0; overflow: hidden; min-height: 320px; display: flex; }
+#map { flex: 1; min-height: 320px; background: var(--map-bg); }
+#map.offline { display: grid; place-items: center; color: var(--muted); padding: 1rem; text-align: center; }
+.leaflet-tile-pane { filter: var(--tile-filter); }
+.leaflet-container { font-family: var(--font-body); }
+
+.controls { display: flex; flex-direction: column; gap: 1rem; }
+.ride-buttons { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.status { margin: 0; color: var(--muted); min-height: 1.45em; }
+.status.error { color: var(--danger); }
+.hint { margin: 0; font-size: 0.85rem; color: var(--muted); }
+
+fieldset { border: var(--divider); border-width: 1px 0 0; padding: 0.75rem 0 0; margin: 0; display: grid; gap: 0.4rem; }
+legend { font-family: var(--font-display); font-weight: var(--display-weight); padding-right: 0.5rem; }
+.mock { display: grid; gap: 0.4rem; margin-top: 0.4rem; }
+.mock input[type="range"] { width: 100%; accent-color: var(--accent); }
+.mock output { font-family: var(--font-numbers); font-variant-numeric: tabular-nums; }
+
+.settings summary { cursor: pointer; font-family: var(--font-display); font-weight: var(--display-weight); }
+.settings[open] { display: grid; gap: 0.5rem; }
+.settings label { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; font-size: 0.9rem; }
+.settings input { width: 6.5rem; }
+
+.history { display: grid; gap: 0.5rem; border-top: var(--divider); padding-top: 0.75rem; }
+.history ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.35rem; }
+.history li { display: grid; grid-template-columns: 1fr auto; gap: 0 0.75rem; font-size: 0.9rem; }
+.history li .when { color: var(--muted); grid-column: 1 / -1; font-size: 0.8rem; }
+.history li .nums { font-family: var(--font-numbers); font-variant-numeric: tabular-nums; }
+
+/* Buttons and inputs */
+button, .button, select, input[type="number"] {
+  font: inherit;
+  color: var(--ink);
+  background: var(--control-bg);
+  border: var(--control-border);
+  border-radius: var(--control-radius);
+  padding: 0.5rem 0.9rem;
+}
+input[type="number"], select { padding: 0.3rem 0.5rem; }
+.masthead select { color: var(--page-ink); background: transparent; border-color: currentColor; }
+.masthead select option { color: #000; }
+button, .button { cursor: pointer; font-weight: 600; display: inline-flex; align-items: center; }
+button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+button.quiet { background: transparent; }
+button:disabled, .button.disabled { opacity: 0.45; cursor: not-allowed; }
+button:hover:not(:disabled), .button:hover { filter: brightness(0.95); }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}

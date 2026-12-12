@@ -1,0 +1,126 @@
+/* themes.css: one block of variables per style.
+   To add a style: copy a block, change the values, add an <option> in index.html. */
+
+/* Road book: the printed stage guides handed out at old Tours.
+   Cool paper, heavy black rules, condensed type, yellow for ground covered. */
+[data-theme="roadbook"] {
+  --bg: #e4e5df;
+  --surface: #eeefe9;
+  --page-ink: #1b1f22;
+  --ink: #1b1f22;
+  --muted: #5b6267;
+  --accent: #f0c419;
+  --accent-ink: #1b1f22;
+  --danger: #b3261e;
+  --focus: #1b1f22;
+
+  --font-body: "Barlow", "Helvetica Neue", Arial, sans-serif;
+  --font-display: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --font-numbers: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --display-weight: 700;
+  --numbers-weight: 500;
+  --display-tracking: 0.01em;
+
+  --gap: 1rem;
+  --radius: 0;
+  --panel-border: 2px solid #1b1f22;
+  --panel-shadow: none;
+  --masthead-rule: 5px solid #1b1f22;
+  --divider: 1px solid #1b1f22;
+  --control-bg: #eeefe9;
+  --control-border: 2px solid #1b1f22;
+  --control-radius: 0;
+
+  --profile-done: #f0c419;
+  --profile-todo: #c9cac2;
+  --profile-line: #1b1f22;
+  --profile-marker: #b3261e;
+  --profile-text: #1b1f22;
+  --route-todo: #1b1f22;
+  --route-done: #e0a800;
+  --map-bg: #d6d7d0;
+  --tile-filter: grayscale(1) contrast(0.95) brightness(1.03);
+}
+
+/* Cycle computer: the grey-green LCD of an old handlebar computer,
+   set in a dark plastic case. Monospaced figures, no colour at all on the screen. */
+[data-theme="computer"] {
+  --bg: #2a2e29;
+  --surface: #b5bea0;
+  --page-ink: #c9cebe;
+  --ink: #1e241b;
+  --muted: #4b5444;
+  --accent: #1e241b;
+  --accent-ink: #b5bea0;
+  --danger: #6e1a12;
+  --focus: #e9efd6;
+
+  --font-body: "Chivo", "Helvetica Neue", Arial, sans-serif;
+  --font-display: "Chivo", "Helvetica Neue", Arial, sans-serif;
+  --font-numbers: "Chivo Mono", ui-monospace, Menlo, monospace;
+  --display-weight: 600;
+  --numbers-weight: 400;
+  --display-tracking: -0.01em;
+
+  --gap: 0.75rem;
+  --radius: 10px;
+  --panel-border: 3px solid #1a1d19;
+  --panel-shadow: inset 0 2px 6px rgba(30, 36, 27, 0.35);
+  --masthead-rule: 0;
+  --divider: 1px dashed rgba(30, 36, 27, 0.45);
+  --control-bg: #a7b08f;
+  --control-border: 1px solid #1e241b;
+  --control-radius: 4px;
+
+  --profile-done: #1e241b;
+  --profile-todo: #9ea888;
+  --profile-line: #1e241b;
+  --profile-marker: #1e241b;
+  --profile-text: #1e241b;
+  --route-todo: #1e241b;
+  --route-done: #1e241b;
+  --map-bg: #a7b08f;
+  --tile-filter: grayscale(1) sepia(0.35) hue-rotate(40deg) contrast(0.85) brightness(0.95);
+}
+
+/* Enamel badge: the head badge on a steel frame. Racing green, bone lettering,
+   a brass accent and one red pinstripe. Slab serif, a little heavier. */
+[data-theme="enamel"] {
+  --bg: #13291f;
+  --surface: #1a3529;
+  --page-ink: #ebe4d0;
+  --ink: #ebe4d0;
+  --muted: #a3b2a3;
+  --accent: #c9a44c;
+  --accent-ink: #13291f;
+  --danger: #e0715f;
+  --focus: #c9a44c;
+
+  --font-body: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --font-display: "Bitter", Georgia, serif;
+  --font-numbers: "Bitter", Georgia, serif;
+  --display-weight: 700;
+  --numbers-weight: 500;
+  --display-tracking: 0;
+
+  --gap: 1rem;
+  --radius: 4px;
+  --panel-border: 1px solid rgba(201, 164, 76, 0.45);
+  --panel-shadow: none;
+  --masthead-rule: 2px solid #c9a44c;
+  --masthead-shadow: 0 5px 0 -2px #13291f, 0 6px 0 -2px #b23a30; /* the pinstripe */
+  --divider: 1px solid rgba(201, 164, 76, 0.3);
+  --control-bg: #13291f;
+  --control-border: 1px solid #c9a44c;
+  --control-radius: 4px;
+
+  --profile-done: #c9a44c;
+  --profile-todo: #2a4a3b;
+  --profile-line: #ebe4d0;
+  --profile-marker: #b23a30;
+  --profile-text: #a3b2a3;
+  --route-todo: #13291f;
+  --route-done: #b23a30;
+  --map-bg: #1a3529;
+  --tile-filter: grayscale(1) invert(0.88) sepia(0.4) hue-rotate(75deg) brightness(0.8) contrast(0.9);
+}
