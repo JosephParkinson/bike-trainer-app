@@ -3,10 +3,12 @@
 
 import { WheelTracker } from './ride.js';
 import { trainerPower, roadSpeed } from './physics.js';
-import { positionAt } from './route.js';
+import { positionAt, bearingAt } from './route.js';
 
 const SAMPLE_EVERY_S = 1;
 const MAX_SAMPLES = 6 * 3600; // six hours at one per second
+const POWER_SMOOTHING_S = 30; // for the finish-time estimate: steady, not every pedal stroke
+const ESTIMATE_STEP_M = 100;
 
 export class Session {
   /**
@@ -30,10 +32,52 @@ export class Session {
     this.roadSpeedMs = 0;
     this.samples = [];
     this.sinceSampleS = 0;
+    this.smoothPowerW = 0; // power averaged over about the last 30 s
+
+    // Set from outside (main.js) when live weather arrives; null = still air at standard density.
+    // { windMs, windFromDeg, rho }: wind already scaled to rider height, blowing from windFromDeg.
+    this.weather = null;
+
+    // Where today's ride is heading: { m, name, reached? } (m = metres along the route), or null for the end
+    this.goal = null;
   }
 
   get positionM() {
     return this.startM + this.roadM;
+  }
+
+  /** Headwind at rider height where you are now, m/s (negative = tailwind). */
+  get headwindMs() {
+    return this.headwindAt(this.positionM);
+  }
+
+  headwindAt(distanceM) {
+    if (!this.weather || !this.route) return 0; // on the flat road there's no direction to ride in
+    const angle = ((this.weather.windFromDeg - bearingAt(this.route, distanceM)) * Math.PI) / 180;
+    return this.weather.windMs * Math.cos(angle); // crosswind part ignored
+  }
+
+  /** Physics inputs at a point on the route. */
+  conditionsAt(distanceM, gradient) {
+    return { ...this.settings, gradient, headwindMs: this.headwindAt(distanceM), rho: this.weather?.rho };
+  }
+
+  /**
+   * Seconds to ride from here to toM (default: the end of the route) at powerW, with today's wind
+   * (assumed the same along the whole route). null if there's no route or no power.
+   */
+  estimateRemainingS(powerW, toM = this.route?.totalM) {
+    if (!this.route || !(powerW > 0)) return null;
+    const end = Math.min(toM, this.route.totalM);
+    let seconds = 0;
+    for (let d = this.positionM; d < end; d += ESTIMATE_STEP_M) {
+      const len = Math.min(ESTIMATE_STEP_M, end - d);
+      const mid = d + len / 2;
+      const v = roadSpeed(powerW, this.conditionsAt(mid, positionAt(this.route, mid).grade));
+      if (!(v > 0)) return null;
+      seconds += len / v;
+    }
+    return seconds;
   }
 
   get position() {
@@ -65,7 +109,9 @@ export class Session {
     const gradient = pos && !pos.finished ? pos.grade : 0;
 
     this.powerW = trainerPower(this.wheel.speedMs);
-    this.roadSpeedMs = roadSpeed(this.powerW, { ...this.settings, gradient });
+    this.roadSpeedMs = roadSpeed(this.powerW, this.conditionsAt(this.positionM, gradient));
+    const k = this.smoothPowerW > 0 ? 1 - Math.exp(-step.seconds / POWER_SMOOTHING_S) : 1;
+    this.smoothPowerW += (this.powerW - this.smoothPowerW) * k;
 
     const eleBefore = pos?.ele ?? 0;
     this.wheelM += step.metres;
@@ -109,8 +155,8 @@ export class Session {
 
   /** Plain object for saving. The route is saved separately. */
   toJSON() {
-    const { wheelM, roadM, movingS, climbedM, energyJ, samples, startM } = this;
-    return { wheelM, roadM, movingS, climbedM, energyJ, samples, startM, routeId: this.route?.id ?? null };
+    const { wheelM, roadM, movingS, climbedM, energyJ, samples, startM, goal } = this;
+    return { wheelM, roadM, movingS, climbedM, energyJ, samples, startM, goal, routeId: this.route?.id ?? null };
   }
 
   static fromJSON(data, { settings, route }) {
@@ -122,6 +168,7 @@ export class Session {
       climbedM: data.climbedM,
       energyJ: data.energyJ,
       samples: data.samples ?? [],
+      goal: route && data.goal?.m <= route.totalM ? data.goal : null,
     });
     s.status = 'paused';
     return s;

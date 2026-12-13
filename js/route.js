@@ -94,6 +94,48 @@ export function positionAt(route, distanceM) {
   };
 }
 
+/**
+ * Compass bearing of the road at distanceM (degrees clockwise from north).
+ * Measured from a little behind to a little further ahead, so GPS zig-zags don't make the map twitch.
+ */
+export function bearingAt(route, distanceM, behindM = 20, aheadM = 60) {
+  const a = positionAt(route, distanceM - behindM);
+  const b = positionAt(route, distanceM + aheadM);
+  if (a.lat === b.lat && a.lon === b.lon) return 0;
+  const toRad = Math.PI / 180;
+  const lat1 = a.lat * toRad;
+  const lat2 = b.lat * toRad;
+  const dLon = (b.lon - a.lon) * toRad;
+  const y = Math.sin(dLon) * Math.cos(lat2);
+  const x = Math.cos(lat1) * Math.sin(lat2) - Math.sin(lat1) * Math.cos(lat2) * Math.cos(dLon);
+  return (Math.atan2(y, x) / toRad + 360) % 360;
+}
+
+/**
+ * The point on the route nearest lat/lon: { distanceM (how far along), offM (metres off the route) }.
+ * Only looks between fromM and toM, so on a loop you can ask for the next time you pass somewhere.
+ */
+export function nearestOnRoute(route, lat, lon, fromM = 0, toM = route.totalM) {
+  const pts = route.points;
+  // A flat projection around the point is plenty at these distances
+  const kx = Math.cos(lat * (Math.PI / 180)) * 111320;
+  const ky = 110540;
+  let best = { distanceM: Math.max(0, Math.min(route.totalM, fromM)), offM: Infinity };
+  const last = Math.min(pts.length - 1, segmentIndex(pts, Math.max(0, toM)) + 1);
+  for (let i = segmentIndex(pts, Math.max(0, fromM)); i < last; i++) {
+    const a = pts[i];
+    const b = pts[i + 1];
+    const ax = (a.lon - lon) * kx, ay = (a.lat - lat) * ky;
+    const dx = (b.lon - a.lon) * kx, dy = (b.lat - a.lat) * ky;
+    const len2 = dx * dx + dy * dy;
+    const t = len2 > 0 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / len2)) : 0;
+    const off = Math.hypot(ax + dx * t, ay + dy * t);
+    if (off < best.offM) best = { distanceM: a.d + (b.d - a.d) * t, offM: off };
+  }
+  best.distanceM = Math.max(fromM, Math.min(toM, best.distanceM));
+  return best;
+}
+
 function eleAt(route, d) {
   const pts = route.points;
   const i = segmentIndex(pts, d);

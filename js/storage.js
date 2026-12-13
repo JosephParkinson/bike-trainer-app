@@ -8,6 +8,8 @@
 //   session   the ride in progress, saved every few seconds so a reload can resume it
 //   history   finished rides (summaries)
 //   lastRide  per-second samples of the most recent finished ride, for CSV export
+//   routes    saved routes (library.js)
+//   pois      places along the route being ridden (pois.js), by 20 km chunk, so they aren't fetched twice
 
 const PREFIX = 'turbo-tracker.';
 

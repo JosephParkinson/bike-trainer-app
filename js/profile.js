@@ -1,7 +1,10 @@
 // profile.js: draws the elevation profile on a <canvas>, with the ground you've covered filled in.
 // Colours and fonts come from the current theme's CSS variables.
 
-export function drawProfile(canvas, route, positionM) {
+const PAD = { left: 44, right: 12, top: 14, bottom: 24 };
+
+/** goalM: today's goal, marked with a flag (or null). */
+export function drawProfile(canvas, route, positionM, goalM = null) {
   const css = getComputedStyle(document.documentElement);
   const v = (name) => css.getPropertyValue(name).trim();
   const colours = {
@@ -10,6 +13,7 @@ export function drawProfile(canvas, route, positionM) {
     line: v('--profile-line'),
     marker: v('--profile-marker'),
     text: v('--profile-text'),
+    goal: v('--wp-finish'),
   };
   const font = v('--font-numbers');
 
@@ -23,7 +27,7 @@ export function drawProfile(canvas, route, positionM) {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, w, h);
 
-  const pad = { left: 44, right: 12, top: 14, bottom: 24 };
+  const pad = PAD;
   const plotW = w - pad.left - pad.right;
   const plotH = h - pad.top - pad.bottom;
 
@@ -106,6 +110,27 @@ export function drawProfile(canvas, route, positionM) {
   ctx.fillText(`${Math.round(maxE)} m`, pad.left - 6, y(maxE) + 4);
   ctx.fillText(`${Math.round(minE)} m`, pad.left - 6, y(minE) + 4);
 
+  // Today's goal: a dashed line with a little flag on top
+  if (goalM !== null && goalM <= route.totalM) {
+    const gx = Math.round(x(goalM)) + 0.5;
+    ctx.save();
+    ctx.strokeStyle = colours.goal;
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([4, 3]);
+    ctx.beginPath();
+    ctx.moveTo(gx, pad.top);
+    ctx.lineTo(gx, y(base));
+    ctx.stroke();
+    ctx.fillStyle = colours.goal;
+    ctx.beginPath();
+    ctx.moveTo(gx, pad.top - 4);
+    ctx.lineTo(gx + 11, pad.top + 0.5);
+    ctx.lineTo(gx, pad.top + 5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
   // You are here
   const pos = Math.min(positionM, route.totalM);
   const mx = x(pos);
@@ -120,6 +145,14 @@ export function drawProfile(canvas, route, positionM) {
   ctx.beginPath();
   ctx.arc(mx, my, 5, 0, Math.PI * 2);
   ctx.fill();
+}
+
+/** Metres along the route under offsetX (CSS pixels from the canvas's left edge), or null if off the plot. */
+export function profileDistanceAt(canvas, route, offsetX) {
+  const plotW = canvas.clientWidth - PAD.left - PAD.right;
+  const f = (offsetX - PAD.left) / plotW;
+  if (!route || plotW <= 0 || f < -0.02 || f > 1.02) return null;
+  return Math.max(0, Math.min(1, f)) * route.totalM;
 }
 
 function eleAtOutline(outline, d) {

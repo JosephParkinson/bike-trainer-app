@@ -1,28 +1,46 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="roadbook">
+<html lang="en" data-theme="marble">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Turbo Tracker</title>
 
-  <!-- Fonts for the three styles (needs internet; falls back to system fonts without it) -->
+  <!-- Fonts for the styles (needs internet; falls back to system fonts without it) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600&family=Barlow+Condensed:wght@500;700&family=Barlow:wght@400;600&family=Bitter:wght@500;700&family=Chivo+Mono:wght@400;600&family=Chivo:wght@400;600&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600&family=Barlow+Condensed:wght@500;700&family=Barlow:wght@400;600&family=Bitter:wght@500;700&family=Chivo+Mono:wght@400;600&family=Chivo:wght@400;600&family=Noto+Sans:wght@400;600;700&display=swap">
 
-  <!-- Leaflet draws the map (needs internet; the app works without it) -->
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <!-- MapLibre draws the map (needs internet; the app works without it) -->
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css">
+  <script src="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
 
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/themes.css">
 </head>
 <body>
-  <header class="masthead">
-    <h1>Turbo Tracker</h1>
+<div class="app" id="app" data-view="home">
+
+  <!-- Title bar and toolbar -->
+  <header class="titlebar">
+    <div class="brand">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2c3 3 3 17 0 20M12 2c-3 3-3 17 0 20"/></svg>
+      <span>Turbo Tracker</span>
+    </div>
+    <nav class="toolbar" aria-label="Views">
+      <button class="tool" data-goto="home" aria-pressed="true">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Routes
+      </button>
+      <button class="tool" data-goto="plan" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="18" r="2.5"/><circle cx="19" cy="6" r="2.5"/><path d="M7 16.5c4-1 3-6 7-7.5 1.5-.6 2.5-1 3.5-1.5"/></svg>Plan a route
+      </button>
+      <button class="tool" data-goto="ride" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="16" r="3.5"/><circle cx="18.5" cy="16" r="3.5"/><path d="M5.5 16 9 9h7l2.5 7M9 9l3.5 7H5.5M14 6h3"/></svg>Ride
+      </button>
+    </nav>
     <label class="theme-picker">
       Style
       <select id="theme-select">
+        <option value="marble">Globe</option>
         <option value="roadbook">Road book</option>
         <option value="computer">Cycle computer</option>
         <option value="enamel">Enamel badge</option>
@@ -30,76 +48,157 @@
     </label>
   </header>
 
-  <main>
-    <!-- Route: name, progress, load a GPX -->
-    <section class="route-bar panel">
-      <div class="route-info">
-        <h2 id="route-name">No route loaded</h2>
-        <p id="route-progress">Load a GPX file to ride a real route, or just ride on a flat road.</p>
-      </div>
-      <div class="route-actions">
-        <label class="button" id="gpx-label">
+  <!-- Side panel: one pane per view -->
+  <aside class="sidebar">
+
+    <!-- Home: saved routes -->
+    <div class="pane" data-pane="home">
+      <div class="button-row">
+        <label class="button primary">
           Load GPX
           <input type="file" id="gpx-input" accept=".gpx,application/gpx+xml" hidden>
         </label>
-        <button id="restart-route-btn" class="quiet" hidden>Ride from the start</button>
+        <button id="new-route-btn">Plan a new route</button>
       </div>
-    </section>
 
-    <!-- Elevation profile: the centrepiece -->
-    <section class="profile panel">
-      <canvas id="profile-canvas" aria-label="Elevation profile of the route with your position"></canvas>
-    </section>
+      <div id="resume-card" class="card resume" hidden>
+        <span>Unfinished ride on <strong id="resume-name"></strong></span>
+        <span id="resume-detail" class="hint"></span>
+        <button id="resume-btn" class="primary">Resume ride</button>
+      </div>
 
-    <!-- Live numbers -->
-    <section class="stats panel" aria-live="off">
-      <div class="stats-row major-row">
-      <div class="stat major" title="The speed you'd be doing on a real road at this power">
-        <span class="label">Road speed</span>
-        <span class="value"><span id="road-speed">0.0</span><small>km/h</small></span>
-      </div>
-      <div class="stat major" title="Estimated from wheel speed using the trainer's power curve">
-        <span class="label">Power</span>
-        <span class="value"><span id="power">0</span><small>W</small></span>
-      </div>
-      <div class="stat major" title="Equivalent distance on a real road">
-        <span class="label">Road distance</span>
-        <span class="value"><span id="road-dist">0.00</span><small>km</small></span>
-      </div>
-      <div class="stat major">
-        <span class="label">Time</span>
-        <span class="value"><span id="time">0:00:00</span></span>
-      </div>
-      </div>
-      <div class="stats-row minor-row">
+      <details class="section" name="home" open>
+        <summary>Saved routes</summary>
+        <div class="section-body">
+          <div id="route-groups"></div>
+          <p id="routes-empty" class="hint">No routes yet. Load a GPX file, or plan one on the map.</p>
+          <button id="free-ride-btn" class="quiet small">Free ride on a flat road</button>
+        </div>
+      </details>
 
-      <div class="stat minor"><span class="label">Gradient</span><span class="value"><span id="gradient">0.0</span><small>%</small></span></div>
-      <div class="stat minor"><span class="label">Climbed</span><span class="value"><span id="climbed">0</span><small>m</small></span></div>
-      <div class="stat minor"><span class="label">Wheel speed</span><span class="value"><span id="wheel-speed">0.0</span><small>km/h</small></span></div>
-      <div class="stat minor"><span class="label">Wheel distance</span><span class="value"><span id="wheel-dist">0.00</span><small>km</small></span></div>
-      <div class="stat minor"><span class="label">Average power</span><span class="value"><span id="avg-power">0</span><small>W</small></span></div>
-      </div>
-    </section>
+      <details class="section" name="home">
+        <summary>Past rides</summary>
+        <div class="section-body history">
+          <button id="csv-btn" class="small" hidden>Download last ride (CSV)</button>
+          <ol id="history-list"></ol>
+          <p id="history-empty" class="hint">Finished rides will appear here.</p>
+        </div>
+      </details>
 
-    <div class="lower">
-      <section class="map panel">
-        <div id="map"></div>
+      <details class="section" name="home">
+        <summary>Rider and bike</summary>
+        <div class="section-body settings">
+          <label>Wheel circumference (m) <input type="number" id="set-circ" step="0.001" min="1.5" max="2.5"></label>
+          <label>Rider + bike weight (kg) <input type="number" id="set-mass" step="1" min="30" max="200"></label>
+          <label>Drag area, CdA (m²) <input type="number" id="set-cda" step="0.01" min="0.15" max="0.7"></label>
+          <label>Rolling resistance, Crr <input type="number" id="set-crr" step="0.0005" min="0.002" max="0.02"></label>
+          <label title="Forecasts give wind 10 m up; near the ground it's weaker">Wind at rider height (× forecast) <input type="number" id="set-wind" step="0.05" min="0.1" max="1"></label>
+          <p class="hint">700×28c ≈ 2.136 m. CdA ≈ 0.32 on the hoods, 0.28 in the drops. Wind ≈ 0.6 in open country, less among trees and buildings.</p>
+        </div>
+      </details>
+    </div>
+
+    <!-- Plan: draw a route on the map -->
+    <div class="pane" data-pane="plan" hidden>
+      <details class="section" name="plan" open>
+        <summary id="plan-title">Routing</summary>
+        <div class="section-body plan">
+          <form id="search-form" class="search" role="search">
+            <input id="search-input" type="search" placeholder="Find a place" aria-label="Find a place">
+            <button type="submit">Find</button>
+          </form>
+          <ul id="search-results" class="search-results" hidden></ul>
+
+          <p class="hint">Click the map to add points; the route follows the roads between them. Drag a point to move it.</p>
+          <ol id="waypoint-list" class="waypoints"></ol>
+
+          <div class="button-row">
+            <button id="wp-undo" class="small">Undo</button>
+            <button id="wp-reverse" class="small">Reverse</button>
+            <button id="wp-loop" class="small" title="Add the start as the last point, to make a loop">Back to start</button>
+            <button id="wp-clear" class="small">Clear</button>
+          </div>
+
+          <label class="field">Route for <select id="plan-profile"></select></label>
+          <p id="plan-summary" class="plan-summary" aria-live="polite"></p>
+          <label class="field">Name <input id="plan-name" type="text" placeholder="Name this route"></label>
+
+          <div class="button-row">
+            <button id="plan-save" class="primary">Save route</button>
+            <button id="plan-cancel" class="quiet">Cancel</button>
+          </div>
+        </div>
+      </details>
+    </div>
+
+    <!-- Ride: live numbers and controls -->
+    <div class="pane" data-pane="ride" hidden>
+      <div class="ride-head">
+        <h2 id="ride-route-name">Flat road</h2>
+        <p id="ride-route-progress" class="hint"></p>
+      </div>
+
+      <section class="goal" id="goal-card" aria-live="off" hidden>
+        <div class="goal-head">
+          <span class="label" id="goal-label">Heading for</span>
+          <strong class="goal-name" id="goal-name"></strong>
+          <button id="goal-clear" class="icon quiet" title="Clear today's goal" aria-label="Clear today's goal" hidden>×</button>
+        </div>
+        <div class="goal-nums" id="goal-nums">
+          <div class="stat minor"><span class="label">To go</span><span class="value"><span id="goal-dist">–</span><small>km</small></span></div>
+          <div class="stat minor" title="Riding time at the power below"><span class="label">Time</span><span class="value" id="goal-time">–</span></div>
+          <div class="stat minor" title="When you'd get there, by your clock"><span class="label">Arrive</span><span class="value" id="goal-eta">–</span></div>
+        </div>
+        <p class="hint" id="goal-hint"></p>
       </section>
 
-      <aside class="controls panel">
-        <h2>Ride</h2>
-        <div class="ride-buttons">
-          <button id="start-btn" class="primary">Start ride</button>
-          <button id="pause-btn" hidden>Pause</button>
-          <button id="finish-btn" hidden>Finish ride</button>
+      <section class="stats" aria-live="off">
+        <div class="stats-row major-row">
+          <div class="stat major" title="The speed you'd be doing on a real road at this power">
+            <span class="label">Road speed</span>
+            <span class="value"><span id="road-speed">0.0</span><small>km/h</small></span>
+          </div>
+          <div class="stat major" title="Estimated from wheel speed using the trainer's power curve">
+            <span class="label">Power</span>
+            <span class="value"><span id="power">0</span><small>W</small></span>
+          </div>
+          <div class="stat major" title="Equivalent distance on a real road">
+            <span class="label">Road distance</span>
+            <span class="value"><span id="road-dist">0.00</span><small>km</small></span>
+          </div>
+          <div class="stat major">
+            <span class="label">Time</span>
+            <span class="value"><span id="time">0:00:00</span></span>
+          </div>
         </div>
-        <p id="ride-status" class="status">Ready.</p>
+        <div class="stats-row minor-row">
+          <div class="stat minor"><span class="label">Gradient</span><span class="value"><span id="gradient">0.0</span><small>%</small></span></div>
+          <div class="stat minor"><span class="label">Climbed</span><span class="value"><span id="climbed">0</span><small>m</small></span></div>
+          <div class="stat minor"><span class="label">Avg power</span><span class="value"><span id="avg-power">0</span><small>W</small></span></div>
+          <div class="stat minor"><span class="label">Wheel speed</span><span class="value"><span id="wheel-speed">0.0</span><small>km/h</small></span></div>
+          <div class="stat minor"><span class="label">Wheel dist.</span><span class="value"><span id="wheel-dist">0.00</span><small>km</small></span></div>
+          <div class="stat minor" title="The part of the wind blowing along the road, at rider height">
+            <span class="label" id="wind-label">Wind</span><span class="value"><span id="wind-value">–</span><small id="wind-unit"></small></span>
+          </div>
+        </div>
+        <div class="conditions">
+          <span id="conditions-text"></span>
+          <label class="toggle"><input type="checkbox" id="wind-toggle"> Wind affects speed</label>
+        </div>
+      </section>
 
-        <fieldset class="sensor">
-          <legend>Sensor</legend>
+      <div class="button-row">
+        <button id="start-btn" class="primary">Start ride</button>
+        <button id="pause-btn" hidden>Pause</button>
+        <button id="finish-btn" hidden>Finish ride</button>
+      </div>
+      <p id="ride-status" class="status">Ready.</p>
+
+      <details class="section" name="ride" open>
+        <summary>Sensor</summary>
+        <div class="section-body sensor">
           <label><input type="radio" name="sensor" value="mock" checked> Mock (for testing)</label>
           <label><input type="radio" name="sensor" value="bluetooth"> Bluetooth</label>
-
           <div id="mock-controls" class="mock">
             <label for="mock-speed">Wheel speed: <output id="mock-speed-out">25</output> km/h</label>
             <input type="range" id="mock-speed" min="0" max="50" step="1" value="25">
@@ -111,27 +210,59 @@
               </select>
             </label>
           </div>
-        </fieldset>
-
-        <details class="settings">
-          <summary>Rider and bike settings</summary>
-          <label>Wheel circumference (m) <input type="number" id="set-circ" step="0.001" min="1.5" max="2.5"></label>
-          <label>Rider + bike weight (kg) <input type="number" id="set-mass" step="1" min="30" max="200"></label>
-          <label>Drag area, CdA (m²) <input type="number" id="set-cda" step="0.01" min="0.15" max="0.7"></label>
-          <label>Rolling resistance, Crr <input type="number" id="set-crr" step="0.0005" min="0.002" max="0.02"></label>
-          <p class="hint">700×28c ≈ 2.136 m. CdA ≈ 0.32 on the hoods, 0.28 in the drops.</p>
-        </details>
-
-        <section class="history">
-          <h2>Past rides</h2>
-          <button id="csv-btn" class="quiet" hidden>Download last ride (CSV)</button>
-          <ol id="history-list"></ol>
-          <p id="history-empty" class="hint">Finished rides will appear here.</p>
-        </section>
-      </aside>
+        </div>
+      </details>
     </div>
+  </aside>
+
+  <!-- The map, with its overlays -->
+  <main class="stage" id="stage">
+    <div id="map"></div>
+
+    <div class="overlay overview" id="overview" hidden>
+      <canvas id="overview-canvas" aria-label="The whole route, with your position"></canvas>
+      <span id="overview-total"></span>
+    </div>
+
+    <div class="overlay map-tools">
+      <button class="compass" id="compass" title="North up">
+        <svg id="compass-rose" viewBox="0 0 64 64" aria-hidden="true">
+          <circle cx="32" cy="32" r="29" class="ring"/>
+          <path class="star-dark" d="M32 6 L36 28 L32 32 Z M58 32 L36 36 L32 32 Z M32 58 L28 36 L32 32 Z M6 32 L28 28 L32 32 Z"/>
+          <path class="star-light" d="M32 6 L28 28 L32 32 Z M58 32 L36 28 L32 32 Z M32 58 L36 36 L32 32 Z M6 32 L28 36 L32 32 Z"/>
+          <text x="32" y="5.5" text-anchor="middle">N</text>
+        </svg>
+      </button>
+      <div class="wind-badge" id="wind-badge" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path id="wind-arrow" d="M12 3 L17 13 L13.2 11.6 L13.2 21 L10.8 21 L10.8 11.6 L7 13 Z"/></svg>
+        <span id="wind-badge-text"></span>
+      </div>
+      <fieldset class="layers" aria-label="Map">
+        <label title="Topographic map"><input type="radio" name="map-base" value="topo"><span>Topo</span></label>
+        <label title="Satellite imagery"><input type="radio" name="map-base" value="satellite"><span>Satellite</span></label>
+        <label title="Street map with hill shading"><input type="radio" name="map-base" value="streets"><span>Streets</span></label>
+        <label title="Show hills in 3D (tilt the map to see them)"><input type="checkbox" id="terrain-toggle"><span>3D</span></label>
+      </fieldset>
+    </div>
+
+    <button class="overlay recentre" id="recentre-btn" hidden>Re-centre</button>
+
+    <div class="overlay profile-strip" id="profile-strip" hidden>
+      <canvas id="profile-canvas" aria-label="Elevation profile of the route with your position"></canvas>
+    </div>
+
+    <div class="toast" id="toast" role="status" hidden></div>
   </main>
 
-  <script type="module" src="js/main.js"></script>
+  <!-- Status bar -->
+  <footer class="statusbar">
+    <span id="sb-position">Position: –</span>
+    <span id="sb-altitude">Altitude: –</span>
+    <span id="sb-extra"></span>
+    <span id="sb-zoom">Zoom: –</span>
+  </footer>
+</div>
+
+<script type="module" src="js/main.js"></script>
 </body>
 </html>
